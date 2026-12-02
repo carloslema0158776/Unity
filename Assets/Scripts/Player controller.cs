@@ -9,6 +9,7 @@ public class Playercontroller : MonoBehaviour
     [SerializeField] private float jumpForce = 7f;
 
     private static readonly int IsMoving = Animator.StringToHash("isMoving");
+    private static readonly int CollectCoinTrigger = Animator.StringToHash("CollectCoin");
     private static readonly int IsJumping = Animator.StringToHash("isJumping");
 
     private GroundCheck groundCheck;
@@ -16,10 +17,25 @@ public class Playercontroller : MonoBehaviour
     private Animator animator;
     private float moveInput;
     private bool jumpRequested;
+    private PlayerAudio sounds;
+    private PlayerHealth health;
+
+    public int CoinCount { get; private set; }
+
+    public void CollectCoin()
+    {
+        CoinCount++;
+        if (sounds != null)
+            sounds.PlayCoin();
+        if (animator != null)
+            animator.SetTrigger(CollectCoinTrigger);
+    }
 
     private void Awake()
     {
         rb = GetComponent<Rigidbody2D>();
+        sounds = GetComponent<PlayerAudio>();
+        health = GetComponent<PlayerHealth>();
         animator = GetComponent<Animator>();
         groundCheck = GetComponentInChildren<GroundCheck>();
     }
@@ -40,9 +56,15 @@ public class Playercontroller : MonoBehaviour
 
     private void FixedUpdate()
     {
+        if (health != null && health.IsDead)
+            return;
+
         bool isGrounded = groundCheck != null && groundCheck.IsGrounded;
         bool jumping = jumpRequested && isGrounded && rb.linearVelocity.y <= 0f;
         jumpRequested = false;
+
+        if (jumping && sounds != null)
+            sounds.PlayJump();
 
         float verticalSpeed = jumping ? jumpForce : rb.linearVelocity.y;
         rb.linearVelocity = new Vector2(moveInput * speed, verticalSpeed);
