@@ -10,23 +10,27 @@ public sealed class GameplayHUD : MonoBehaviour
     [SerializeField] private Text healthText;
     [SerializeField] private GameObject gameOver;
     [SerializeField] private Button restartButton;
+    [SerializeField] private GameObject victory;
+    [SerializeField] private Button victoryRestartButton;
     private int displayedHealth = -1;
     private int displayedCoins = -1;
-    private float timeScaleBeforeGameOver;
+    private float timeScaleBeforePause;
     private bool pausedByHud;
 
     private void OnEnable()
     {
         health.Died += ShowGameOver;
         restartButton.onClick.AddListener(Restart);
+        victoryRestartButton?.onClick.AddListener(Restart);
     }
 
     private void OnDisable()
     {
         health.Died -= ShowGameOver;
         restartButton.onClick.RemoveListener(Restart);
+        victoryRestartButton?.onClick.RemoveListener(Restart);
         if (pausedByHud)
-            Time.timeScale = timeScaleBeforeGameOver;
+            Time.timeScale = timeScaleBeforePause;
         pausedByHud = false;
     }
 
@@ -45,18 +49,25 @@ public sealed class GameplayHUD : MonoBehaviour
         }
     }
 
-    private void ShowGameOver()
+    private void ShowGameOver() => PauseWith(gameOver, restartButton);
+
+    public void ShowVictory() => PauseWith(victory, victoryRestartButton);
+
+    private void PauseWith(GameObject overlay, Button button)
     {
-        gameOver.SetActive(true);
-        restartButton.Select();
-        timeScaleBeforeGameOver = Time.timeScale;
+        if (pausedByHud)
+            return;
+
+        overlay.SetActive(true);
+        button.Select();
+        timeScaleBeforePause = Time.timeScale;
         pausedByHud = true;
         Time.timeScale = 0f;
     }
 
     private void Restart()
     {
-        Time.timeScale = timeScaleBeforeGameOver;
+        Time.timeScale = timeScaleBeforePause;
         pausedByHud = false;
         SceneManager.LoadScene(gameObject.scene.buildIndex);
     }
